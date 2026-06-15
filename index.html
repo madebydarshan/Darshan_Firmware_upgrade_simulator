@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Firmware Simulator</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; margin-top: 50px; background-color: #f0f2f5; }
+        .container { border: 1px solid #ddd; padding: 30px; display: inline-block; border-radius: 12px; background: white; box-shadow: 0 4px 12px rgba(0,0,0,0.1); min-width: 450px; }
+        .btn { padding: 12px 24px; margin: 10px; cursor: pointer; border: none; border-radius: 6px; color: white; font-weight: bold; transition: opacity 0.2s; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .upgrade { background-color: #007bff; }
+        .fail { background-color: #6c757d; }
+        #log { margin-top: 20px; text-align: left; background: #1e1e1e; color: #4af626; padding: 15px; border-radius: 6px; font-family: 'Consolas', monospace; font-size: 0.9em; height: 200px; overflow-y: auto; }
+        .phase-header { color: #ffcc00; font-weight: bold; margin-top: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Firmware Management System</h1>
+        <p>This dashboard simulates an A/B partition upgrade strategy.</p>
+        
+        <button id="upgradeBtn" class="btn upgrade" onclick="runUpgrade()">Trigger Smart Upgrade</button>
+
+        <div id="log"></div>
+    </div>
+
+    <script>
+        const logDiv = document.getElementById('log');
+        const upgradeBtn = document.getElementById('upgradeBtn');
+
+        function addLog(msg, isPhase = false) {
+            const div = document.createElement('div');
+            if (isPhase) div.className = 'phase-header';
+            div.innerText = (isPhase ? "➔ " : "> ") + msg;
+            logDiv.appendChild(div);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        async function runUpgrade() {
+            upgradeBtn.disabled = true;
+            logDiv.innerHTML = "";
+            
+            addLog("INITIALIZING UPGRADE SEQUENCE", true);
+            addLog("PHASE 1: Pre-Downtime - Downloading & copying to inactive slot...");
+            
+            try {
+                const response = await fetch('/upgrade');
+                const data = await response.json();
+                
+                // Simulate the UI delay to show phases
+                setTimeout(() => addLog("PHASE 2: Downtime - Swapping symbolic links (System Rebooting)..."), 500);
+                
+                setTimeout(() => {
+                    addLog("PHASE 3: Post-Downtime - Running Health Checks...");
+                    if (data.status === 'success') {
+                        addLog("RESULT: " + data.message, true);
+                    } else {
+                        addLog("CRITICAL: " + data.message, true);
+                    }
+                    upgradeBtn.disabled = false;
+                }, 1500);
+
+            } catch (e) {
+                addLog("Communication Error: " + e.message, true);
+                console.error(e);
+                upgradeBtn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
